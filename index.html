@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="本棚スキャナー">
+<title>📚 本棚スキャナー v6</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; padding: 0; background: #0a0a0a; color: #e8e8e8; font-family: -apple-system, system-ui, sans-serif; min-height: 100vh; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+.header { padding-bottom: 14px; border-bottom: 1px solid #1a1a1a; margin-bottom: 20px; }
+.header .label { font-size: 10px; letter-spacing: 4px; color: #2a2a2a; margin: 0 0 4px; }
+.header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+.header p  { margin: 4px 0 0; font-size: 12px; color: #555; }
+.apikey-box { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:14px; margin-bottom:16px; }
+.apikey-box label { font-size:11px; color:#555; display:block; margin-bottom:6px; }
+.apikey-row { display:flex; gap:8px; }
+.apikey-row input { flex:1; padding:10px 12px; background:#0a0a0a; border:1px solid #252525; border-radius:8px; color:#e8e8e8; font-size:13px; outline:none; min-width:0; }
+.apikey-row input:focus { border-color:#444; }
+.apikey-row button { padding:10px 14px; background:#1a2a3a; border:1px solid #2a4a6a; border-radius:8px; color:#4a9adf; font-size:12px; cursor:pointer; white-space:nowrap; }
+.free-badge { display:inline-block; background:#1a3a1a; border:1px solid #2a5a2a; border-radius:6px; padding:3px 8px; font-size:10px; color:#4ade80; margin-bottom:8px; }
+.apikey-hint { font-size:10px; color:#333; margin:8px 0 0; line-height:1.6; }
+.apikey-hint a { color:#3a6aaa; }
+.apikey-status { font-size:11px; margin:8px 0 0; display:flex; align-items:center; gap:8px; }
+.apikey-saved  { color:#4ade80; }
+.apikey-del    { font-size:10px; color:#f87171; background:none; border:none; cursor:pointer; padding:0; text-decoration:underline; }
+.dropzone { border:1px dashed #252525; border-radius:12px; padding:48px 20px; text-align:center; cursor:pointer; background:#111; }
+.dropzone .icon { font-size:44px; margin-bottom:14px; }
+.dropzone .main { margin:0; color:#666; font-size:15px; font-weight:600; }
+.dropzone .sub  { margin:6px 0 0; color:#333; font-size:12px; }
+.btn { width:100%; padding:16px; border:1px solid #252525; border-radius:12px; color:#e8e8e8; background:#1a1a1a; font-size:15px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; }
+.btn-primary { background:#e8e8e8; color:#0a0a0a; border-color:#e8e8e8; }
+.btn-green   { background:#1a3a1a; color:#4ade80; border-color:#2a5a2a; }
+.btn-ghost   { background:transparent; border-color:#1a1a1a; color:#555; font-size:13px; padding:12px 16px; width:auto; }
+.card { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:14px; }
+.preview-wrap { position:relative; margin-bottom:14px; }
+#preview-img { width:100%; max-height:280px; object-fit:cover; border-radius:12px; border:1px solid #1a1a1a; display:block; }
+.btn-close { position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.8); border:none; color:#ccc; border-radius:50%; width:34px; height:34px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.loading-box { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:32px 16px; text-align:center; margin-top:14px; }
+.progress-bar-wrap { background:#1a1a1a; border-radius:4px; height:5px; overflow:hidden; margin-top:14px; }
+.progress-bar { background:#e8e8e8; height:100%; transition:width 0.3s ease; }
+.summary-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+.summary-cell { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:12px 8px; text-align:center; }
+.summary-num  { font-size:22px; font-weight:700; }
+.action-bar { display:flex; gap:8px; margin-bottom:16px; }
+.hint-box { background:#0d1520; border:1px solid #1a2a3a; border-radius:12px; padding:10px 14px; margin-bottom:16px; font-size:11px; color:#4a7aaa; line-height:1.7; }
+.book-card { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:14px; margin-bottom:8px; }
+.book-header { display:flex; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.book-title  { font-weight:700; font-size:14px; margin-bottom:2px; }
+.book-author { font-size:11px; color:#555; }
+.book-judge-val    { font-size:13px; font-weight:700; text-align:right; }
+.book-judge-reason { font-size:10px; color:#444; margin-top:2px; text-align:right; }
+.sites-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+.site-cell  { background:#0d0d0d; border:1px solid #1a1a1a; border-radius:8px; padding:10px 12px; }
+.site-head  { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.site-name  { font-size:11px; font-weight:700; }
+.site-link  { font-size:10px; color:#3a5a8a; text-decoration:none; }
+.site-price { font-size:13px; font-weight:700; color:#ddd; }
+.site-note  { font-size:10px; color:#444; margin-top:2px; }
+.error-box   { background:#160808; border:1px solid #2e0f0f; border-radius:12px; padding:14px; margin-top:14px; }
+.error-title { color:#f87171; font-size:14px; font-weight:600; margin:0 0 8px; }
+.error-msg   { color:#777; font-size:12px; white-space:pre-wrap; word-break:break-all; margin:0 0 14px; }
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <p class="label">SEDORI TOOL FREE</p>
+    <h1>📚 本棚スキャナー</h1>
+    <p>写真 → タイトル認識 → 4サイト価格一括検索 → 利益期待順に並び替え</p>
+  </div>
+
+  <div class="apikey-box">
+    <span class="free-badge">✅ 完全無料 · 1日1,500回まで</span>
+    <label>🔑 Google Gemini APIキー</label>
+    <div class="apikey-row">
+      <input type="password" id="apikey-input" placeholder="AIza..." autocomplete="off">
+      <button onclick="window.open('https://aistudio.google.com/app/apikey','_blank')">無料で取得 →</button>
+    </div>
+    <div class="apikey-status hidden" id="apikey-status">
+      <span class="apikey-saved">✅ APIキーを保存済み</span>
+      <button class="apikey-del" id="btn-del-key">削除する</button>
+    </div>
+  </div>
+
+  <div id="section-upload">
+    <div class="dropzone" id="dropzone">
+      <div class="icon">📷</div>
+      <p class="main">本棚の写真をタップして選択</p>
+      <p class="sub">JPG / PNG / WEBP</p>
+    </div>
+    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" style="display:none">
+    <div id="upload-error" class="error-box hidden">
+      <p class="error-title">⚠️ エラー</p>
+      <p class="error-msg" id="upload-error-msg"></p>
+    </div>
+  </div>
+
+  <div id="section-preview" class="hidden">
+    <div class="preview-wrap">
+      <img id="preview-img" src="" alt="preview">
+      <button class="btn-close" id="btn-close">✕</button>
+    </div>
+    <button class="btn btn-primary" id="btn-run">
+      <span>🔍</span><span>4サイト一括検索を開始</span>
+    </button>
+    <div id="loading-box" class="loading-box hidden">
+      <div style="font-size:36px;margin-bottom:12px" id="loading-icon">🔎</div>
+      <p style="margin:0 0 6px;font-size:15px;font-weight:600" id="loading-title">認識中...</p>
+      <p style="margin:0 0 4px;font-size:13px;color:#ccc" id="loading-book"></p>
+      <p style="margin:0 0 4px;font-size:11px;color:#555" id="loading-site"></p>
+      <div class="progress-bar-wrap hidden" id="progress-wrap">
+        <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+    <div id="run-error" class="error-box hidden">
+      <p class="error-title">⚠️ エラー</p>
+      <p class="error-msg" id="run-error-msg"></p>
+      <button class="btn" id="btn-retry">最初からやり直す</button>
+    </div>
+  </div>
+
+  <div id="section-result" class="hidden">
+    <div class="summary-grid">
+      <div class="summary-cell"><div class="summary-num" style="color:#4ade80" id="cnt-good">0</div><div style="font-size:10px;color:#444;margin-top:2px">◎ 有望</div></div>
+      <div class="summary-cell"><div class="summary-num" style="color:#fbbf24" id="cnt-ok">0</div><div style="font-size:10px;color:#444;margin-top:2px">○ 検討</div></div>
+      <div class="summary-cell"><div class="summary-num" style="color:#f87171" id="cnt-bad">0</div><div style="font-size:10px;color:#444;margin-top:2px">△ 難しい</div></div>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-green" id="btn-csv" style="flex:1"><span>📥</span> CSVダウンロード</button>
+      <button class="btn btn-ghost" id="btn-new">新しい写真</button>
+    </div>
+    <div class="hint-box">
+      📊 <strong>利益期待順：</strong>上から「◎有望」➔「○検討」➔「△難しい」の順番で表示しています。
+    </div>
+    <div id="books-list"></div>
+  </div>
+
+</div>
+
+<script>
+// =========================================================================
+// 1. 初期設定・ユーティリティ関数
+// =========================================================================
+const MAX_PX = 2048;
+const GEMINI_MODEL = "gemini-2.5-flash";
+const STORAGE_KEY = "gemini_api_key";
+let currentImg = null;
+let currentBooks = [];
+
+const $ = id => document.getElementById(id);
+function show(id) { const el = $(id); if(el) el.classList.remove("hidden"); }
+function hide(id) { const el = $(id); if(el) el.classList.add("hidden"); }
+function enc(s) { return encodeURIComponent((s || "").trim()); }
+function getKey() { return ($("apikey-input").value || "").trim(); }
+
+const SITES = [
+  { key:"amazon",  label:"Amazon",    color:"#f90", searchUrl:(t,a)=>`https://www.amazon.co.jp/s?k=${enc(t+" "+a)}` },
+  { key:"mercari", label:"メルカリ",  color:"#e44", searchUrl:(t)=>`https://jp.mercari.com/search?keyword=${enc(t)}` },
+  { key:"yahoo",   label:"ヤフオク",  color:"#66f", searchUrl:(t)=>`https://auctions.yahoo.co.jp/search/search?p=${enc(t)}` },
+  { key:"bookoff", label:"ブックオフ",color:"#f60", searchUrl:(t)=>`https://shopping.bookoff.co.jp/search/keyword/${enc(t)}` }
+];
+
+// =========================================================================
+// 2. UI 制御関数
+// =========================================================================
+function goUpload(){
+  currentImg = null;
+  show("section-upload"); hide("section-preview"); hide("section-result");
+  $("file-input").value = "";
+}
+
+function goPreview(){
+  hide("section-upload"); show("section-preview"); hide("section-result");
+  hide("loading-box"); hide("run-error");
+  show("btn-run");
+}
+
+function goResult(){
+  hide("section-upload"); hide("section-preview"); show("section-result");
+}
+
+function setProgress(icon, title, book, site, pct){
+  show("loading-box");
+  $("loading-icon").textContent = icon;
+  $("loading-title").textContent = title;
+  $("loading-book").textContent = book || "";
+  $("loading-site").textContent = site || "";
+  if(pct !== null){
+    $("progress-wrap").classList.remove("hidden");
+    $("progress-bar").style.width = pct + "%";
+  } else {
+    $("progress-wrap").classList.add("hidden");
+  }
+}
+
+function colFor(p){
+  if(!p) return "#444";
+  if(p.includes("有望")) return "#4ade80";
+  if(p.includes("検討")) return "#fbbf24";
+  if(p.includes("難")) return "#f87171";
+  return "#555";
+}
+
+// =========================================================================
+// 3. API 通信の基礎関数
+// =========================================================================
+async function geminiText(prompt, isJson = false){
+  const key = getKey();
+  if(!key) throw new Error("APIキーを入力してください");
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+  
+  const bodyData = { contents: [{ parts: [{ text: prompt }] }] };
+  if(isJson) bodyData.generationConfig = { responseMimeType: "application/json" };
+
+  let res, rawText;
+  try{
+    res = await fetch(url, { method:"POST", mode:"cors", headers:{"Content-Type":"application/json"}, body:JSON.stringify(bodyData) });
+  }catch(e){
+    throw new Error(`通信エラー: ${e.message}\n・APIキーが正しいか確認してください\n・インターネット接続を確認してください`);
+  }
+  rawText = await res.text();
+  if(!res.ok){
+    let data; try{ data=JSON.parse(rawText); }catch(e){}
+    throw new Error(`APIエラー(${res.status}): ${data?.error?.message || rawText.slice(0,120)}`);
+  }
+  let parsed; try{ parsed=JSON.parse(rawText); }catch(e){ throw new Error("レスポンス解析失敗: "+rawText.slice(0,100)); }
+  return parsed?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+}
+
+async function geminiVision(base64, prompt, isJson = false){
+  const key = getKey();
+  if(!key) throw new Error("APIキーを入力してください");
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+  
+  const bodyData = { contents: [{ parts: [ { inlineData: { mimeType: "image/jpeg", data: base64 } }, { text: prompt } ] }] };
+  if(isJson) bodyData.generationConfig = { responseMimeType: "application/json" };
+
+  let res, rawText;
+  try{
+    res = await fetch(url, { method:"POST", mode:"cors", headers:{"Content-Type":"application/json"}, body:JSON.stringify(bodyData) });
+  }catch(e){
+    throw new Error(`通信エラー: ${e.message}\n・APIキーが正しいか確認してください\n・インターネット接続を確認してください`);
+  }
+  rawText = await res.text();
+  if(!res.ok){
+    let data; try{ data=JSON.parse(rawText); }catch(e){}
+    throw new Error(`APIエラー(${res.status}): ${data?.error?.message || rawText.slice(0,120)}`);
+  }
+  let parsed; try{ parsed=JSON.parse(rawText); }catch(e){ throw new Error("レスポンス解析失敗: "+rawText.slice(0,100)); }
+  return parsed?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+}
+
+// =========================================================================
+// 4. API 通信 超強力リトライ（503 & 429対応）関数 ★MAX 6回に強化
+// =========================================================================
+async function geminiTextWithRetry(prompt, isJson = false, maxRetries = 6) {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await geminiText(prompt, isJson);
+    } catch (err) {
+      if ((err.message.includes("503") || err.message.includes("429")) && i < maxRetries - 1) {
+        const delay = 5000 * Math.pow(1.5, i); // 5秒, 7.5秒, 11秒...と待機
+        setProgress("⏳", `AIサーバー混雑中... 自動待機 (${i + 1}/${maxRetries})`, `約 ${Math.round(delay/1000)} 秒後に再接続します`, "画面はこのままでお待ちください", null);
+        await new Promise(r => setTimeout(r, delay));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+async function geminiVisionWithRetry(base64, prompt, isJson = false, maxRetries = 6) {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await geminiVision(base64, prompt, isJson);
+    } catch (err) {
+      if ((err.message.includes("503") || err.message.includes("429")) && i < maxRetries - 1) {
+        const delay = 5000 * Math.pow(1.5, i); // 5秒, 7.5秒, 11秒...と待機
+        setProgress("⏳", `AIサーバー混雑中... 自動待機 (${i + 1}/${maxRetries})`, `約 ${Math.round(delay/1000)} 秒後に再接続します`, "画面はこのままでお待ちください", null);
+        await new Promise(r => setTimeout(r, delay));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+// =========================================================================
+// 5. データ処理・描画関数
+// =========================================================================
+function processImage(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("ファイル読み込み失敗"));
+    reader.onload = (ev) => {
+      const dataUrl = ev.target.result || "";
+      if(!dataUrl.includes(",")){ reject(new Error("画像データ不正")); return; }
+      const img = new Image();
+      img.onerror = () => reject(new Error("画像デコード失敗"));
+      img.onload = () => {
+        let w = img.naturalWidth || 800, h = img.naturalHeight || 600;
+        if(w > MAX_PX || h > MAX_PX){
+          if(w >= h){ h = Math.round(h * MAX_PX / w); w = MAX_PX; }
+          else { w = Math.round(w * MAX_PX / h); h = MAX_PX; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = canvas.toDataURL("image/jpeg", 0.82);
+        const b64 = out.split(",")[1] || "";
+        if(b64.length < 100){ reject(new Error("Canvas変換失敗")); return; }
+        resolve({ base64: b64, preview: out });
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function parseJSON(text, type){
+  const m = text.match(type === "array" ? /\[[\s\S]*\]/ : /\{[\s\S]*\}/);
+  if(!m) return null;
+  try{ return JSON.parse(m[0]); }catch{ return null; }
+}
+
+function renderBooks(books){
+  $("cnt-good").textContent = books.filter(b=>b.profitable?.includes("有望")).length;
+  $("cnt-ok").textContent   = books.filter(b=>b.profitable?.includes("検討")).length;
+  $("cnt-bad").textContent  = books.filter(b=>b.profitable?.includes("難")).length;
+
+  $("books-list").innerHTML = books.map(b=>{
+    const sitesHtml = SITES.map(site=>{
+      const info = b.sites?.[site.key];
+      const url = site.searchUrl(b.title, b.author);
+      return `<div class="site-cell">
+        <div class="site-head">
+          <span class="site-name" style="color:${site.color}">${site.label}</span>
+          <a class="site-link" href="${url}" target="_blank">検索する →</a>
+        </div>
+        <div class="site-price">${info?.price||"情報なし"}</div>
+        ${info?.condition ? `<div class="site-note">${info.condition}</div>` : ""}
+        ${info?.note && info.note!=="備考" ? `<div class="site-note">${info.note}</div>` : ""}
+      </div>`;
+    }).join("");
+
+    return `<div class="book-card" style="border-left:4px solid ${colFor(b.profitable)}">
+      <div class="book-header">
+        <div style="flex:1;min-width:0">
+          <div class="book-title">${b.title}</div>
+          <div class="book-author">${b.author}</div>
+        </div>
+        <div>
+          <div class="book-judge-val" style="color:${colFor(b.profitable)}">${b.profitable||"-"}</div>
+          <div class="book-judge-reason">${b.reason||""}</div>
+        </div>
+      </div>
+      <div class="sites-grid">${sitesHtml}</div>
+    </div>`;
+  }).join("");
+}
+
+function downloadCSV(books){
+  const now = new Date();
+  const d = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}`;
+  const headers = ["タイトル","著者","Amazon価格","Amazon状態","Amazon検索URL","メルカリ相場","メルカリ検索URL","ヤフオク相場","ヤフオク検索URL","ブックオフ価格","ブックオフ検索URL","せどり判定","理由","調査日"];
+  const rows = books.map(b=>{
+    const s = b.sites || {};
+    return [
+      b.title, b.author,
+      s.amazon?.price||"-", s.amazon?.condition||"-", SITES[0].searchUrl(b.title, b.author),
+      s.mercari?.price||"-", SITES[1].searchUrl(b.title),
+      s.yahoo?.price||"-",   SITES[2].searchUrl(b.title),
+      s.bookoff?.price||"-", SITES[3].searchUrl(b.title),
+      b.profitable||"-", b.reason||"-", d
+    ];
+  });
+  const bom = "\uFEFF";
+  const csv = bom + [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type: "text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `本棚スキャン_${d}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// =========================================================================
+// 6. APIキー管理機能
+// =========================================================================
+function loadSavedKey(){
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved){
+      $("apikey-input").value = saved;
+      $("apikey-input").placeholder = "（保存済み）";
+      show("apikey-status");
+    }
+  }catch(_){}
+}
+
+function saveKey(key){
+  try{
+    if(key){ localStorage.setItem(STORAGE_KEY, key); show("apikey-status"); }
+  }catch(_){}
+}
+
+function deleteKey(){
+  try{
+    localStorage.removeItem(STORAGE_KEY);
+    $("apikey-input").value = "";
+    $("apikey-input").placeholder = "AIza...";
+    hide("apikey-status");
+  }catch(_){}
+}
+
+// =========================================================================
+// 7. イベントリスナー（全ての準備が整ってから紐付け）
+// =========================================================================
+window.addEventListener("DOMContentLoaded", () => {
+  
+  loadSavedKey();
+  $("apikey-input").addEventListener("change", () => {
+    const key = getKey();
+    if(key) saveKey(key);
+  });
+  $("btn-del-key").addEventListener("click", deleteKey);
+
+  $("dropzone").addEventListener("click", () => $("file-input").click());
+  $("file-input").addEventListener("change", async e => {
+    const file = e.target.files?.[0]; if(!file) return;
+    hide("upload-error");
+    try{
+      currentImg = await processImage(file);
+      $("preview-img").src = currentImg.preview;
+      goPreview();
+    }catch(err){
+      $("upload-error-msg").textContent = err.message;
+      show("upload-error");
+    }
+    e.target.value = "";
+  });
+
+  $("btn-close").addEventListener("click", goUpload);
+  $("btn-retry").addEventListener("click", goUpload);
+  $("btn-new").addEventListener("click", goUpload);
+  $("btn-csv").addEventListener("click", () => downloadCSV(currentBooks));
+
+  // ── メイン実行ボタン ──
+  $("btn-run").addEventListener("click", async () => {
+    if(!currentImg) return;
+    const key = getKey();
+    if(!key){ alert("Gemini APIキーを入力してください\n\n取得方法: 上の「無料で取得」ボタンをタップ"); return; }
+
+    hide("run-error");
+    hide("btn-run");
+    setProgress("🔎", "タイトルを認識中...", "", "", null);
+
+    try{
+      // Step1: タイトル抽出（リトライ対応）
+      const extractText = await geminiVisionWithRetry(currentImg.base64,
+        "この画像の本棚に写っているすべての本のタイトルと著者名を抽出してください。\n"+
+        "出力は必ずJSON配列形式にしてください。\n"+
+        "形式: [{\"title\":\"タイトル\",\"author\":\"著者名\"}]\n"+
+        "著者不明は\"不明\"にしてください。",
+        true
+      );
+      
+      const bookList = parseJSON(extractText, "array");
+      if(!bookList || bookList.length === 0){
+        throw new Error("本を認識できませんでした。明るく鮮明な写真でお試しください。");
+      }
+
+      // Step2: 一括で検索・判定（リトライ対応）
+      setProgress("🌐", `全 ${bookList.length} 冊の価格相場を一括調査中...`, "AIが4サイトの価格を予測しています", "Amazon・メルカリ・ヤフオク・ブックオフ", 50);
+      
+      const bulkPrompt = 
+        `以下の書籍リストにあるすべての本について、Amazon.co.jp・メルカリ・ヤフオク・ブックオフオンラインでの現在の価格相場（予測）を調査・査定してください。\n` +
+        `書籍リスト: ${JSON.stringify(bookList)}\n\n` +
+        `出力は必ず以下のJSON配列形式にしてください。他のテキストは一切含めないでください。\n` +
+        `形式: [\n` +
+        `  {\n` +
+        `    "title": "本のタイトル",\n` +
+        `    "author": "著者名",\n` +
+        `    "sites": {\n` +
+        `      "amazon": {"price": "最安値目安", "condition": "新品/中古など", "note": "備考"},\n` +
+        `      "mercari": {"price": "相場", "note": ""},\n` +
+        `      "yahoo": {"price": "相場", "note": ""},\n` +
+        `      "bookoff": {"price": "最安値目安", "note": ""}\n` +
+        `    },\n` +
+        `    "profitable": "◎有望 または ○検討 または △難しい",\n` +
+        `    "reason": "理由20字以内"\n` +
+        `  }\n` +
+        `]`;
+
+      const bulkText = await geminiTextWithRetry(bulkPrompt, true);
+      let results = parseJSON(bulkText, "array");
+
+      if(!results || results.length === 0) {
+        results = bookList.map(b => ({
+          title: b.title, author: b.author,
+          sites: { amazon:{price:"情報なし"}, mercari:{price:"情報なし"}, yahoo:{price:"情報なし"}, bookoff:{price:"情報なし"} },
+          profitable: "-", reason: "解析エラー（再試行してください）"
+        }));
+      }
+
+      // 利益期待順に並び替え（ソート）
+      results.sort((a, b) => {
+        const getScore = (val) => {
+          if (!val) return 0;
+          if (val.includes("有望")) return 3;
+          if (val.includes("検討")) return 2;
+          if (val.includes("難")) return 1;
+          return 0;
+        };
+        return getScore(b.profitable) - getScore(a.profitable);
+      });
+
+      currentBooks = results;
+      hide("loading-box");
+      renderBooks(results);
+      goResult();
+    }catch(err){
+      hide("loading-box");
+      show("btn-run");
+      $("run-error-msg").textContent = err.message;
+      show("run-error");
+    }
+  });
+});
+</script>
+</body>
+</html>
